@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sistema de Inventario</title>
+    <!-- CSS Framework -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        },
+                        technical: {
+                            accent: '#0ea5e9', // sky-500
+                            hover: '#0284c7', // sky-600
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-64 bg-navy-800 border-r border-slate-700/50 flex flex-col transition-all duration-300 relative z-20 shadow-2xl">
+        <div class="h-16 flex items-center px-6 border-b border-slate-700/50">
+            <h1 class="text-2xl font-bold text-white tracking-tight">Inv<span class="text-transparent bg-clip-text bg-gradient-to-r from-technical-accent to-purple-500">System</span></h1>
+        </div>
+        
+        <div class="flex-1 overflow-y-auto py-6">
+            <nav class="space-y-2 px-3">
+                <a href="#" class="bg-technical-accent/10 text-technical-accent group flex items-center px-3 py-2.5 text-sm font-medium rounded-xl transition-all">
+                    <svg class="text-technical-accent mr-3 flex-shrink-0 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                    </svg>
+                    Dashboard
+                </a>
+            </nav>
+        </div>
+        
+        <div class="border-t border-slate-700/50 p-4 bg-navy-900/50">
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-technical-accent to-purple-500 flex items-center justify-center text-white font-bold mr-3">
+                    <span id="userInitial">U</span>
+                </div>
+                <div>
+                    <p id="userNameDisplay" class="text-sm font-semibold text-white">Usuario</p>
+                    <p id="userRoleDisplay" class="text-xs font-medium text-technical-accent uppercase tracking-wider">Rol</p>
+                </div>
+                <button onclick="logout()" class="ml-auto p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-400/10 rounded-lg transition-all" title="Cerrar sesión">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="flex-1 flex flex-col overflow-hidden bg-slate-900 relative">
+        <!-- Ambient Background -->
+        <div class="absolute top-0 right-0 w-[40rem] h-[40rem] bg-technical-accent/5 rounded-full blur-[150px] pointer-events-none"></div>
+        <div class="absolute bottom-0 left-[20%] w-[30rem] h-[30rem] bg-purple-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+
+        <div class="flex-1 overflow-y-auto p-8 z-10">
+            <div class="max-w-7xl mx-auto space-y-8">
+                
+                <header class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-3xl font-bold text-white tracking-tight">Visión General</h2>
+                        <p class="text-sm text-slate-400 mt-1">Monitorea y gestiona el inventario de electrónica</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="exportarCSV()" class="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-lg flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            Descargar CSV
+                        </button>
+                        <button onclick="exportarPDF()" class="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-lg flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                            Exportar PDF
+                        </button>
+                        <button onclick="enviarReporteCorreo()" class="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-lg flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-technical-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            Reporte a Correo
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Financial Metrics (.admin-only) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 admin-only">
+                    <div class="glass-panel rounded-2xl p-6 relative overflow-hidden group">
+                        <div class="absolute right-[-10%] top-[-20%] w-32 h-32 bg-technical-accent/20 rounded-full blur-2xl group-hover:bg-technical-accent/30 transition-all duration-500"></div>
+                        <div class="flex justify-between items-start relative z-10">
+                            <div>
+                                <p class="text-sm font-medium text-slate-400 mb-1">Total de Artículos</p>
+                                <h3 class="text-4xl font-bold text-white tracking-tight" id="metricTotal">0</h3>
+                            </div>
+                            <div class="p-3 bg-technical-accent/10 rounded-xl text-technical-accent">
+                                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-6 relative overflow-hidden group">
+                        <div class="absolute right-[-10%] top-[-20%] w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl group-hover:bg-emerald-500/30 transition-all duration-500"></div>
+                        <div class="flex justify-between items-start relative z-10">
+                            <div>
+                                <p class="text-sm font-medium text-slate-400 mb-1">Valor Total</p>
+                                <h3 class="text-4xl font-bold text-white tracking-tight" id="metricValue">Q. 0.00</h3>
+                            </div>
+                            <div class="p-3 bg-emerald-500/10 rounded-xl text-emerald-400">
+                                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Control de Movimientos -->
+                    <div class="glass-panel rounded-2xl p-6 lg:col-span-1 flex flex-col">
+                        <h3 class="text-lg font-semibold text-white mb-5 flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-technical-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                            Registrar Movimiento
+                        </h3>
+                        <form id="movimientoForm" class="space-y-4 flex-1">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-300 mb-1">Producto</label>
+                                <select id="movProducto" required class="w-full px-4 py-2.5 bg-slate-900/50 border border-slate-600 rounded-xl focus:outline-none focus:border-technical-accent focus:ring-1 focus:ring-technical-accent text-white appearance-none">
+                                    <option value="" disabled selected>Seleccione un producto</option>
+                                    <!-- Options injected via JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-300 mb-1">Tipo de Movimiento</label>
+                                <select id="movTipo" required class="w-full px-4 py-2.5 bg-slate-900/50 border border-slate-600 rounded-xl focus:outline-none focus:border-technical-accent focus:ring-1 focus:ring-technical-accent text-white appearance-none">
+                                    <option value="" disabled selected>Seleccione el tipo</option>
+                                    <option value="ingreso" id="opcionIngreso">Ingreso (+)</option>
+                                    <option value="salida">Salida (-)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-300 mb-1">Cantidad</label>
+                                <input type="number" id="movCantidad" required min="1" class="w-full px-4 py-2.5 bg-slate-900/50 border border-slate-600 rounded-xl focus:outline-none focus:border-technical-accent focus:ring-1 focus:ring-technical-accent text-white" placeholder="Ej. 10">
+                            </div>
+                            <button type="submit" class="w-full mt-4 bg-gradient-to-r from-technical-accent to-blue-600 hover:from-blue-500 hover:to-indigo-600 text-white py-3 rounded-xl font-medium transition-all shadow-lg hover:shadow-technical-accent/20">
+                                Registrar
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Gráfica de Productos Críticos -->
+                    <div class="glass-panel rounded-2xl p-6 lg:col-span-2 flex flex-col">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                            Top Productos Críticos
+                        </h3>
+                        <div class="flex-1 relative w-full h-64">
+                            <canvas id="criticalProductsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alta de Producto (.admin-only) -->
+                <div class="glass-panel rounded-2xl p-6 admin-only">
+                    <div class="flex justify-between items-center mb-5">
+                        <h3 class="text-lg font-semibold text-white flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                            Alta de Producto
+                        </h3>
+                        <button onclick="toggleElement('altaFormContainer')" class="text-sm text-technical-accent hover:text-white transition-colors">Mostrar/Ocultar</button>
+                    </div>
+                    <div id="altaFormContainer" class="hidden">
+                        <form id="altaProductoForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                            <div class="lg:col-span-1">
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Nombre</label>
+                                <input type="text" id="altaNombre" required class="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white text-sm focus:border-technical-accent focus:ring-1 focus:ring-technical-accent">
+                            </div>
+                            <div class="lg:col-span-1">
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Categoría</label>
+                                <input type="text" id="altaCategoria" required class="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white text-sm focus:border-technical-accent focus:ring-1 focus:ring-technical-accent">
+                            </div>
+                            <div class="lg:col-span-1">
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Precio (Q.)</label>
+                                <input type="number" id="altaPrecio" required step="0.01" min="0" class="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white text-sm focus:border-technical-accent focus:ring-1 focus:ring-technical-accent">
+                            </div>
+                            <div class="lg:col-span-1">
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Stock Mín.</label>
+                                <input type="number" id="altaMinimo" required min="1" class="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white text-sm focus:border-technical-accent focus:ring-1 focus:ring-technical-accent">
+                            </div>
+                            <div class="lg:col-span-1">
+                                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-lg text-sm font-medium transition-colors shadow-lg">Crear Producto</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-8">
+                    <!-- Catálogo -->
+                    <div class="glass-panel rounded-2xl flex flex-col overflow-hidden">
+                        <div class="p-5 border-b border-slate-700/50 bg-navy-800/30 flex justify-between items-center">
+                            <h3 class="text-lg font-semibold text-white">Catálogo de Productos</h3>
+                        </div>
+                        <div class="overflow-x-auto flex-1">
+                            <table class="w-full text-left text-sm text-slate-300" id="catalogoTable">
+                                <thead class="text-xs text-slate-400 bg-slate-900/80 uppercase border-b border-slate-700/50">
+                                    <tr>
+                                        <th class="px-5 py-4 font-medium">ID</th>
+                                        <th class="px-5 py-4 font-medium">Producto</th>
+                                        <th class="px-5 py-4 font-medium">Stock</th>
+                                        <th class="px-5 py-4 font-medium">Precio</th>
+                                        <th class="px-5 py-4 font-medium text-center admin-only">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-700/30" id="catalogoBody">
+                                    <tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">Cargando catálogo...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Kardex -->
+                    <div class="glass-panel rounded-2xl flex flex-col overflow-hidden">
+                        <div class="p-5 border-b border-slate-700/50 bg-navy-800/30">
+                            <h3 class="text-lg font-semibold text-white">Kardex (Últimos Movimientos)</h3>
+                        </div>
+                        <div class="overflow-x-auto flex-1">
+                            <table class="w-full text-left text-sm text-slate-300">
+                                <thead class="text-xs text-slate-400 bg-slate-900/80 uppercase border-b border-slate-700/50">
+                                    <tr>
+                                        <th class="px-5 py-4 font-medium">Fecha</th>
+                                        <th class="px-5 py-4 font-medium">Producto</th>
+                                        <th class="px-5 py-4 font-medium">Tipo</th>
+                                        <th class="px-5 py-4 font-medium text-right">Cant.</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-700/30" id="kardexBody">
+                                    <tr><td colspan="4" class="px-5 py-8 text-center text-slate-500">Cargando kardex...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gestión de Personal (.admin-only) -->
+                <div class="glass-panel rounded-2xl p-6 admin-only mb-8">
+                    <div class="flex justify-between items-center mb-5">
+                        <h3 class="text-lg font-semibold text-white flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                            Gestión de Personal
+                        </h3>
+                        <button onclick="toggleElement('gestionPersonalContainer')" class="text-sm text-technical-accent hover:text-white transition-colors">Mostrar/Ocultar</button>
+                    </div>
+                    <div id="gestionPersonalContainer" class="hidden">
+                        <form id="gestionPersonalForm" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                            <div class="md:col-span-1">
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Nuevo Username</label>
+                                <input type="text" id="nuevoUsername" required class="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white text-sm focus:border-technical-accent focus:ring-1 focus:ring-technical-accent">
+                            </div>
+                            <div class="md:col-span-1">
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Contraseña</label>
+                                <input type="password" id="nuevaClave" required class="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white text-sm focus:border-technical-accent focus:ring-1 focus:ring-technical-accent">
+                            </div>
+                            <div class="md:col-span-1">
+                                <label class="block text-sm font-medium text-slate-400 mb-1">Rol</label>
+                                <select id="nuevoRol" required class="w-full px-3 py-2 bg-slate-900/50 border border-slate-600 rounded-lg text-white text-sm focus:border-technical-accent focus:ring-1 focus:ring-technical-accent appearance-none">
+                                    <option value="" disabled selected>Seleccione</option>
+                                    <option value="admin">Administrador</option>
+                                    <option value="vendedor">Vendedor</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-1">
+                                <button type="submit" class="w-full bg-purple-600 hover:bg-purple-500 text-white py-2 rounded-lg text-sm font-medium transition-colors shadow-lg">Crear Usuario</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
