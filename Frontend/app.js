@@ -1,7 +1,9 @@
-// Constants
+// Constants - Global endpoints map for Local Production n8n
 const N8N_ENDPOINTS = {
-    DASHBOARD: 'http://localhost:5678/webhook/dashboard-inventario',
-    TRANSACCION: 'http://localhost:5678/webhook/transaccion'
+    login: 'http://localhost:5678/webhook/auth/login',
+    dashboard: 'http://localhost:5678/webhook/dashboard-inventario',
+    stock: 'http://localhost:5678/webhook/inventario',
+    abm: 'http://localhost:5678/webhook/productos/abm'
 };
 
 let currentRole = null;
@@ -34,80 +36,96 @@ function showAlert(title, text, icon = 'info') {
 // --- Login Logic ---
 function initLogin() {
     const loginForm = document.getElementById('loginForm');
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
 
-    // Si ya hay sesión, redirigir
+    // Logic to show/hide password
+    if (togglePassword && passwordInput) {
+        togglePassword.addEventListener('click', () => {
+            const isPassword = passwordInput.getAttribute('type') === 'password';
+            passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+
+            // Alternate eye / eye-slash icon dynamically
+            const eyeIcon = togglePassword.querySelector('svg');
+            if (eyeIcon) {
+                if (isPassword) {
+                    // Show eye-off icon path
+                    eyeIcon.innerHTML = `
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a10.024 10.024 0 014.168-5.328M15.813 4.187A9.98 9.98 0 0112 5c4.478 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.29M9.88 9.88a3 3 0 104.24 4.24M3 3l18 18" />
+                    `;
+                } else {
+                    // Show eye-open icon path
+                    eyeIcon.innerHTML = `
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    `;
+                }
+            }
+        });
+    }
+
+    // Redirect if session already exists
     if (localStorage.getItem('user_role') && localStorage.getItem('username')) {
         window.location.href = 'dashboard.html';
         return;
     }
 
-    loginForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
+    if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const btnText = document.getElementById('loginBtnText');
+            const spinner = document.getElementById('loginSpinner');
 
-        const username = document.getElementById('username').value.trim();
-        const password = document.getElementById('password').value; // Contraseña raw que procesará n8n
-
-        if (!username || !password) {
-            showAlert('Campos vacíos', 'Por favor, llena todos los campos para continuar.', 'warning');
-            return;
-        }
-
-        try {
-            // Mostrar loader estético de SweetAlert2 mientras n8n responde
-            Swal.fire({
-                title: 'Autenticando...',
-                text: 'Verificando credenciales en el servidor local',
-                allowOutsideClick: false,
-                background: '#1e293b',
-                color: '#f8fafc',
-                didOpen: () => { Swal.showLoading(); }
-            });
-
-            // Petición POST directa al motor transaccional que tienes en pantalla
-            const response = await fetch(N8N_ENDPOINTS.TRANSACCION, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    accion: 'login', // El switch de n8n puede procesar esto o lo puedes validar en una consulta directa
-                    nuevo_usuario: username, // Mapeado a tus variables del JSON
-                    clave: password
-                })
-            });
-
-            if (!response.ok) {
-                throw new Error('Error en la conexión o credenciales inválidas');
+            // Pre-validation on client side
+            if (!username || !password) {
+                showAlert('Campos Vacíos', 'Por favor, introduce tu usuario y contraseña.', 'warning');
+                return;
             }
 
-            const data = await response.json();
+            // Visual loading state
+            if (btnText) btnText.textContent = 'Verificando...';
+            if (spinner) spinner.classList.remove('hidden');
 
-            // Si tu flujo de n8n valida exitosamente y devuelve el rol (ej: administrador o vendedor)
-            // Guardamos en el localStorage para aplicar el RBAC en el dashboard
-            localStorage.setItem('user_role', data.rol || 'vendedor');
-            localStorage.setItem('username', username);
+            try {
+                // Fetch using explicit login endpoint
+                const res = await fetch(N8N_ENDPOINTS.login, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        accion: 'login', // Crucial action flag for backend routing
+                        username: username,
+                        password: password
+                    })
+                });
 
-            Swal.fire({
-                icon: 'success',
-                title: '¡Acceso Concedido!',
-                text: `Bienvenido al sistema, ${username}`,
-                background: '#1e293b',
-                color: '#f8fafc',
-                timer: 1500,
-                showConfirmButton: false
-            }).then(() => {
-                // Redirección directa al ecosistema del dashboard
-                window.location.href = 'dashboard.html';
-            });
+                if (res.ok) {
+                    const data = await res.json();
 
-        } catch (error) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Fallo de Inicio de Sesión',
-                text: 'No se pudo validar el usuario. Verifica tu contraseña o la conexión con n8n.',
-                background: '#1e293b',
-                color: '#f8fafc'
-            });
-        }
-    });
+                    // Expected response: { "success": true, "role": "administrador" / "vendedor" }
+                    if (data.success && data.role) {
+                        localStorage.setItem('user_role', data.role);
+                        localStorage.setItem('username', username);
+
+                        // Direct redirection to dashboard
+                        window.location.href = 'dashboard.html';
+                    } else {
+                        throw new Error(data.message || 'Credenciales inválidas');
+                    }
+                } else {
+                    throw new Error('Error en el servidor de automatización local');
+                }
+            } catch (error) {
+                console.error('📋 [Login Error]:', error);
+                showAlert('Fallo de Autenticación', 'Usuario o contraseña incorrectos. Verifica tu servidor local.', 'error');
+            } finally {
+                // Restore button visual state
+                if (btnText) btnText.textContent = 'Iniciar Sesión';
+                if (spinner) spinner.classList.add('hidden');
+            }
+        });
+    }
 }
 
 // --- Dashboard Logic ---
@@ -131,11 +149,11 @@ function initDashboard() {
 
 function applyRolePermissions() {
     if (currentRole === 'vendedor') {
-        // Ocultar elementos admin
+        // Hide admin elements
         const adminElements = document.querySelectorAll('.admin-only');
         adminElements.forEach(el => el.style.display = 'none');
 
-        // Bloquear ingreso
+        // Disable input
         const opcionIngreso = document.getElementById('opcionIngreso');
         if (opcionIngreso) {
             opcionIngreso.disabled = true;
@@ -152,17 +170,17 @@ function logout() {
 
 function toggleElement(id) {
     const el = document.getElementById(id);
-    el.classList.toggle('hidden');
+    if (el) el.classList.toggle('hidden');
 }
 
 // --- Fetch Data ---
 async function cargarDashboard() {
     try {
-        const res = await fetch(`${API_BASE}/dashboard-inventario`);
+        const res = await fetch(N8N_ENDPOINTS.dashboard);
         if (!res.ok) throw new Error('Network error');
 
         const data = await res.json();
-        /* Estructura esperada (Mock):
+        /* Expected structure:
            { 
              productos: [], 
              kardex: [], 
@@ -175,8 +193,10 @@ async function cargarDashboard() {
         renderKardex(data.kardex || []);
 
         if (currentRole === 'admin') {
-            document.getElementById('metricTotal').textContent = data.metricas?.total_articulos || 0;
-            document.getElementById('metricValue').textContent = `Q. ${(data.metricas?.valor_total || 0).toLocaleString()}`;
+            const metricTotal = document.getElementById('metricTotal');
+            const metricValue = document.getElementById('metricValue');
+            if (metricTotal) metricTotal.textContent = data.metricas?.total_articulos || 0;
+            if (metricValue) metricValue.textContent = `Q. ${(data.metricas?.valor_total || 0).toLocaleString()}`;
         }
 
         updateSelects(productosActuales);
@@ -191,6 +211,7 @@ async function cargarDashboard() {
 // --- Renders ---
 function renderCatalog(productos) {
     const tbody = document.getElementById('catalogoBody');
+    if (!tbody) return;
     tbody.innerHTML = '';
 
     if (productos.length === 0) {
@@ -226,8 +247,10 @@ function renderCatalog(productos) {
     });
 }
 
+// --- Renders Kardex ---
 function renderKardex(kardex) {
     const tbody = document.getElementById('kardexBody');
+    if (!tbody) return;
     tbody.innerHTML = '';
 
     if (kardex.length === 0) {
@@ -253,6 +276,7 @@ function renderKardex(kardex) {
 
 function updateSelects(productos) {
     const movSelect = document.getElementById('movProducto');
+    if (!movSelect) return;
     movSelect.innerHTML = '<option value="" disabled selected>Seleccione un producto</option>';
     productos.forEach(p => {
         const option = document.createElement('option');
@@ -322,7 +346,7 @@ function setupForms() {
         };
 
         try {
-            const res = await fetch(`${API_BASE}/transaccion`, {
+            const res = await fetch(N8N_ENDPOINTS.stock, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
@@ -340,14 +364,16 @@ function setupForms() {
     document.getElementById('altaProductoForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const data = {
+            accion: 'creacion',
             nombre: document.getElementById('altaNombre').value,
             categoria: document.getElementById('altaCategoria').value,
-            precio: document.getElementById('altaPrecio').value,
-            stock_minimo: document.getElementById('altaMinimo').value
+            precio: parseFloat(document.getElementById('altaPrecio').value),
+            stock_minimo: parseInt(document.getElementById('altaMinimo').value),
+            usuario_ejecutor: localStorage.getItem('username') || currentUsername
         };
 
         try {
-            const res = await fetch(`${API_BASE}/producto`, {
+            const res = await fetch(N8N_ENDPOINTS.abm, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
@@ -374,7 +400,7 @@ function setupForms() {
         };
 
         try {
-            const res = await fetch(`${API_BASE}/transaccion`, {
+            const res = await fetch(N8N_ENDPOINTS.login, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
@@ -444,7 +470,7 @@ function editarProducto(id) {
             };
 
             try {
-                const res = await fetch(`${API_BASE}/transaccion`, {
+                const res = await fetch(N8N_ENDPOINTS.abm, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data)
@@ -483,7 +509,7 @@ function eliminarProducto(id) {
             };
 
             try {
-                const res = await fetch(`${API_BASE}/transaccion`, {
+                const res = await fetch(N8N_ENDPOINTS.abm, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data)
@@ -550,7 +576,7 @@ function exportarPDF() {
 
 async function enviarReporteCorreo() {
     try {
-        const res = await fetch(`${API_BASE}/reportes`, {
+        const res = await fetch(N8N_ENDPOINTS.dashboard, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ peticion: 'enviar_reporte' })
