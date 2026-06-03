@@ -52,7 +52,7 @@
             <p class="text-slate-400 text-sm">Ingresa tus credenciales para acceder</p>
         </div>
 
-        <form id="loginForm" class="space-y-6">
+        <form id="loginForm" onsubmit="event.preventDefault();" class="space-y-4">
             <div>
                 <label for="username" class="block text-sm font-medium text-slate-300 mb-2">Usuario</label>
                 <div class="relative">
@@ -107,7 +107,7 @@
         </form>
     </div>
 
-    <script src="app.js"></script>
+    <script src="./app.js" defer></script>
 </body>
 
 </html>

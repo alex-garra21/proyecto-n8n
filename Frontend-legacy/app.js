@@ -93,25 +93,26 @@ function initLogin() {
                 const res = await fetch(N8N_ENDPOINTS.login, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        accion: 'login', // Crucial action flag for backend routing
-                        username: username,
-                        password: password
-                    })
+                    body: JSON.stringify({ username, password })
                 });
 
                 if (res.ok) {
-                    const data = await res.json();
+                    let data = await res.json();
 
-                    // Expected response: { "success": true, "role": "administrador" / "vendedor" }
-                    if (data.success && data.role) {
+                    // If n8n returns an array, extract the first object
+                    if (Array.isArray(data)) {
+                        data = data[0];
+                    }
+
+                    // Expected response properties: success and role
+                    if (data && data.success && data.role) {
                         localStorage.setItem('user_role', data.role);
                         localStorage.setItem('username', username);
 
                         // Direct redirection to dashboard
                         window.location.href = 'dashboard.html';
                     } else {
-                        throw new Error(data.message || 'Credenciales inválidas');
+                        throw new Error((data && data.message) || 'Credenciales inválidas');
                     }
                 } else {
                     throw new Error('Error en el servidor de automatización local');
