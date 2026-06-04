@@ -19,7 +19,7 @@ export default function FormsPanel({ productos, reloadData }) {
         e.preventDefault();
 
         try {
-            const res = await registrarMovimientoAction(movProducto, movCantidad, movTipo);
+            const res = await registrarMovimientoAction(movProducto, movCantidad, movTipo, user?.username || 'Juan');
 
             if (res && (res.success || res.success === 'true')) {
                 Swal.fire({
@@ -52,13 +52,13 @@ export default function FormsPanel({ productos, reloadData }) {
                         <label className="block text-sm font-medium text-slate-300 mb-1">Producto</label>
                         <select
                             value={movProducto}
-                            onChange={(e) => setMovProducto(e.target.value)}
+                            onChange={(e) => setMovProducto(e.target.value ? parseInt(e.target.value, 10) : '')}
                             required
                             className="w-full px-4 py-2.5 bg-slate-900/50 border border-slate-600 rounded-xl focus:outline-none focus:border-technical-accent focus:ring-1 focus:ring-technical-accent text-white"
                         >
                             <option value="" disabled>Seleccione un producto</option>
-                            {productos.map((prod, index) => (
-                                <option key={prod.id || index} value={prod.id}>{prod.nombre}</option>
+                            {productos.map((prod) => (
+                                <option key={prod.id} value={prod.id}>{prod.nombre}</option>
                             ))}
                         </select>
                     </div>
@@ -66,7 +66,7 @@ export default function FormsPanel({ productos, reloadData }) {
                         <label className="block text-sm font-medium text-slate-300 mb-1">Tipo de Movimiento</label>
                         <select
                             value={movTipo}
-                            onChange={(e) => setMovTipo(e.target.value)}
+                            onChange={(e) => setMovTipo(e.target.value ? parseInt(e.target.value, 10) : '')}
                             required
                             className="w-full px-4 py-2.5 bg-slate-900/50 border border-slate-600 rounded-xl focus:outline-none focus:border-technical-accent focus:ring-1 focus:ring-technical-accent text-white"
                         >
@@ -82,7 +82,7 @@ export default function FormsPanel({ productos, reloadData }) {
                         <input
                             type="number"
                             value={movCantidad}
-                            onChange={(e) => setMovCantidad(e.target.value)}
+                            onChange={(e) => setMovCantidad(e.target.value ? parseInt(e.target.value, 10) : '')}
                             required min="1"
                             className="w-full px-4 py-2.5 bg-slate-900/50 border border-slate-600 rounded-xl focus:outline-none focus:border-technical-accent focus:ring-1 focus:ring-technical-accent text-white"
                             placeholder="Ej. 10"

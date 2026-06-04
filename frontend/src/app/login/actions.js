@@ -34,6 +34,17 @@ export async function loginAction(username, password) {
         console.log("==========================================");
 
         const data = JSON.parse(textData.trim());
+        if (data && (data.success === true || data.success === 'true')) {
+            if (!data.user) {
+                data.user = {};
+            }
+            if (!data.user.username) {
+                data.user.username = data.username || username;
+            }
+            if (!data.user.role) {
+                data.user.role = data.role || (username.toLowerCase() === 'alex' ? 'administrador' : 'vendedor');
+            }
+        }
         return data;
     } catch (error) {
         console.error("Error en Server Action:", error);

@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from 'react';
+export const dynamic = 'force-dynamic';
+
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import Swal from 'sweetalert2';
 import Sidebar from '@/components/dashboard/Sidebar';
-import { UserPlus, ShieldAlert, ArrowLeft } from 'lucide-react';
-import { crearUsuarioAction } from '../actions';
+import { UserPlus, ShieldAlert, ArrowLeft, Edit2, Trash2 } from 'lucide-react';
+import { crearUsuarioAction, getDashboardData } from '../actions';
 import Link from 'next/link';
 
 export default function UsuariosPage() {
@@ -13,6 +15,42 @@ export default function UsuariosPage() {
     const [nuevoUsername, setNuevoUsername] = useState('');
     const [nuevaClave, setNuevaClave] = useState('');
     const [creating, setCreating] = useState(false);
+
+    const [usuarios, setUsuarios] = useState([]);
+    const [usuariosLoading, setUsuariosLoading] = useState(true);
+
+    const loadUsuarios = async () => {
+        try {
+            setUsuariosLoading(true);
+            const resultado = await getDashboardData();
+            console.log("LOG CRÍTICO - RESPUESTA COMPLETA EN FRONTEND:", resultado);
+            
+            // Validación defensiva multinivel
+            if (resultado) {
+                if (resultado.usuarios && Array.isArray(resultado.usuarios)) {
+                    setUsuarios(resultado.usuarios);
+                } else if (resultado.data && resultado.data.usuarios) {
+                    setUsuarios(resultado.data.usuarios);
+                } else if (Array.isArray(resultado)) {
+                    // En caso de que la Server Action solo devuelva el arreglo directo
+                    setUsuarios(resultado);
+                } else {
+                    setUsuarios([]);
+                }
+            } else {
+                setUsuarios([]);
+            }
+        } catch (err) {
+            console.error("Error cargando usuarios:", err);
+            setUsuarios([]);
+        } finally {
+            setUsuariosLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        loadUsuarios();
+    }, []);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -41,6 +79,7 @@ export default function UsuariosPage() {
                 });
                 setNuevoUsername('');
                 setNuevaClave('');
+                await loadUsuarios();
             } else {
                 throw new Error(res.message || "Error al crear el usuario");
             }
@@ -55,6 +94,28 @@ export default function UsuariosPage() {
         } finally {
             setCreating(false);
         }
+    };
+
+    const handleEditUsuario = (usr) => {
+        Swal.fire({
+            title: 'Editar Usuario',
+            text: `La edición para el usuario "${usr.username}" estará disponible próximamente.`,
+            icon: 'info',
+            background: '#1e293b',
+            color: '#fff',
+            confirmButtonColor: '#0ea5e9'
+        });
+    };
+
+    const handleDeleteUsuario = (id) => {
+        Swal.fire({
+            title: 'Eliminar Usuario',
+            text: `La eliminación del usuario (ID: ${id}) estará disponible próximamente.`,
+            icon: 'info',
+            background: '#1e293b',
+            color: '#fff',
+            confirmButtonColor: '#0ea5e9'
+        });
     };
 
     if (loading) {
@@ -90,7 +151,7 @@ export default function UsuariosPage() {
 
             <main className="flex-1 flex flex-col overflow-hidden relative z-10">
                 <div className="flex-1 overflow-y-auto p-8">
-                    <div className="max-w-2xl mx-auto space-y-8">
+                    <div className="max-w-4xl mx-auto space-y-8">
                         
                         <header className="flex items-center gap-4">
                             <Link href="/dashboard" className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-xl transition-all border border-slate-700/50">
@@ -98,7 +159,7 @@ export default function UsuariosPage() {
                             </Link>
                             <div>
                                 <h2 className="text-3xl font-bold text-white tracking-tight">Gestión de Usuarios</h2>
-                                <p className="text-sm text-slate-400 mt-1">Registra nuevos vendedores en la plataforma</p>
+                                <p className="text-sm text-slate-400 mt-1">Registra y gestiona los vendedores en la plataforma</p>
                             </div>
                         </header>
 
@@ -159,6 +220,88 @@ export default function UsuariosPage() {
                                 </button>
                             </form>
                         </div>
+
+                        {usuariosLoading ? (
+                            <div className="py-12 flex justify-center">
+                                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-technical-accent"></div>
+                            </div>
+                        ) : (
+                            <div className="glass-panel rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+                                <div className="p-5 border-b border-slate-700/50 bg-navy-800/30">
+                                    <h3 className="text-lg font-semibold text-white">Listado de Usuarios Registrados</h3>
+                                </div>
+                                <div className="overflow-x-auto flex-1">
+                                    <table className="w-full text-left text-sm text-slate-300">
+                                        <thead className="text-xs text-slate-400 bg-slate-900/80 uppercase border-b border-slate-700/50">
+                                            <tr>
+                                                <th className="px-5 py-4 font-medium">ID</th>
+                                                <th className="px-5 py-4 font-medium">Usuario</th>
+                                                <th className="px-5 py-4 font-medium">Rol</th>
+                                                <th className="px-5 py-4 font-medium">Estado</th>
+                                                <th className="px-5 py-4 font-medium text-center">Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-700/30">
+                                            {usuarios.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan="5" className="px-5 py-8 text-center text-slate-500">
+                                                        No hay usuarios registrados
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                usuarios.map((item) => {
+                                                    const userRole = item.rol || 'vendedor';
+                                                    const isActivo = item.activo === true || item.activo === 'true' || item.activo === 1 || item.activo === '1' || item.activo === 'Activo' || item.activo === undefined; // fallback to true/activo if undefined
+                                                    return (
+                                                        <tr key={item.id} className="hover:bg-slate-800/30 transition-colors">
+                                                            <td className="px-5 py-3 font-mono text-xs text-slate-500">{item.id}</td>
+                                                            <td className="px-5 py-3">
+                                                                <p className="font-bold text-slate-200">{item.username}</p>
+                                                            </td>
+                                                            <td className="px-5 py-3">
+                                                                <span className={`px-2 py-1 rounded text-xs font-medium ${
+                                                                    userRole === 'admin' || userRole === 'administrador'
+                                                                        ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                                                                        : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                                                                }`}>
+                                                                    {userRole === 'admin' || userRole === 'administrador' ? 'Administrador' : 'Vendedor'}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-5 py-3">
+                                                                <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
+                                                                    isActivo ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                                                                }`}>
+                                                                    <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${isActivo ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`}></span>
+                                                                    {isActivo ? 'Activo' : 'Inactivo'}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-5 py-3 text-center">
+                                                                <div className="flex items-center justify-center space-x-2">
+                                                                    <button
+                                                                        onClick={() => handleEditUsuario(item)}
+                                                                        className="p-1.5 text-slate-400 hover:text-technical-accent hover:bg-technical-accent/10 rounded transition-colors"
+                                                                        title="Editar Usuario"
+                                                                    >
+                                                                        <Edit2 size={16} />
+                                                                    </button>
+                                                                    <button
+                                                                        onClick={() => handleDeleteUsuario(item.id)}
+                                                                        className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-400/10 rounded transition-colors"
+                                                                        title="Eliminar Usuario"
+                                                                    >
+                                                                        <Trash2 size={16} />
+                                                                    </button>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             </main>

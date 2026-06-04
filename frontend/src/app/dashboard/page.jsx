@@ -11,8 +11,8 @@ import FormsPanel from '@/components/dashboard/FormsPanel';
 import KardexTable from '@/components/dashboard/KardexTable';
 import InventoryChart from '@/components/dashboard/InventoryChart';
 
-import { exportarCSV, exportarPDF, enviarReporteCorreo } from '@/utils/exports';
-import { Download, FileText, Mail } from 'lucide-react';
+import { exportarCSV, exportarPDF, enviarReporteCorreo, enviarReporteTelegram } from '@/utils/exports';
+import { Download, FileText, Mail, Send } from 'lucide-react';
 
 export default function DashboardPage() {
     const { user, loading } = useAuth();
@@ -26,20 +26,20 @@ export default function DashboardPage() {
         try {
             setDataLoading(true);
             const resultado = await getDashboardData();
-            console.log("Resultado crudo en loadData:", resultado);
             
+            console.log("=== DATOS CAPTURADOS POR EL CLIENTE ===", resultado);
+            console.log("¿Es un Arreglo?:", Array.isArray(resultado));
+
             if (Array.isArray(resultado)) {
                 setProductos(resultado);
                 setKardex([]);
+            } else if (resultado && Array.isArray(resultado.data)) {
+                setProductos(resultado.data);
+                setKardex([]);
             } else if (resultado && typeof resultado === 'object') {
-                if (Array.isArray(resultado.data)) {
-                    setProductos(resultado.data);
-                    setKardex([]);
-                } else if (Array.isArray(resultado.rows)) {
-                    setProductos(resultado.rows);
-                    setKardex([]);
-                } else if (Array.isArray(resultado.productos)) {
-                    setProductos(resultado.productos);
+                const filas = resultado.rows || resultado.productos || [];
+                if (Array.isArray(filas) && filas.length > 0) {
+                    setProductos(filas);
                     setKardex(resultado.kardex || []);
                 } else if (resultado.id) {
                     setProductos([resultado]);
@@ -71,28 +71,27 @@ export default function DashboardPage() {
     useEffect(() => {
         async function cargarInfo() {
             try {
-                setDataLoading(true);
                 const resultado = await getDashboardData();
-                console.log("Resultado crudo en componente:", resultado);
                 
+                // LOG DE CONTROL PARA INSPECCIÓN EN EL NAVEGADOR (F12)
+                console.log("=== DATOS CAPTURADOS POR EL CLIENTE ===", resultado);
+                console.log("¿Es un Arreglo?:", Array.isArray(resultado));
+
+                // Forzar la extracción correcta
                 if (Array.isArray(resultado)) {
                     setProductos(resultado);
                     setKardex([]);
+                } else if (resultado && Array.isArray(resultado.data)) {
+                    setProductos(resultado.data);
+                    setKardex([]);
                 } else if (resultado && typeof resultado === 'object') {
-                    if (Array.isArray(resultado.data)) {
-                        setProductos(resultado.data);
-                        setKardex([]);
-                    } else if (Array.isArray(resultado.rows)) {
-                        setProductos(resultado.rows);
-                        setKardex([]);
-                    } else if (Array.isArray(resultado.productos)) {
-                        setProductos(resultado.productos);
+                    // Si accidentalmente se lee un objeto, veamos sus llaves antes de asumir un solo id
+                    const filas = resultado.rows || resultado.productos || [];
+                    if (Array.isArray(filas) && filas.length > 0) {
+                        setProductos(filas);
                         setKardex(resultado.kardex || []);
                     } else if (resultado.id) {
                         setProductos([resultado]);
-                        setKardex([]);
-                    } else {
-                        setProductos([]);
                         setKardex([]);
                     }
                 } else {
@@ -100,17 +99,15 @@ export default function DashboardPage() {
                     setKardex([]);
                 }
             } catch (error) {
-                console.error("Error cargando info en componente:", error);
+                console.error("Error en la carga:", error);
                 setProductos([]);
                 setKardex([]);
             } finally {
                 setDataLoading(false);
             }
         }
-        if (user) {
-            cargarInfo();
-        }
-    }, [user]);
+        cargarInfo();
+    }, []);
 
     useEffect(() => {
         const items = productos.reduce((sum, p) => sum + parseInt(p.stock || 0), 0);
@@ -156,6 +153,10 @@ export default function DashboardPage() {
                                 <button onClick={enviarReporteCorreo} className="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-lg flex items-center">
                                     <Mail className="w-4 h-4 mr-2 text-technical-accent" />
                                     Reporte a Correo
+                                </button>
+                                <button onClick={enviarReporteTelegram} className="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-lg flex items-center">
+                                    <Send className="w-4 h-4 mr-2 text-sky-400" />
+                                    Reporte a Telegram
                                 </button>
                             </div>
                         </header>

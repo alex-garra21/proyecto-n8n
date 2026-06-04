@@ -40,9 +40,23 @@ export default function LoginPage() {
 
       console.log("👉 OBJETO RECIBIDO DESDE N8N:", result);
 
-      if (result && result.success === true && result.user) {
+      const isSuccess = result && (result.success === true || result.success === 'true');
+
+      if (isSuccess) {
+        // Reconstrucción manual de la sesión si los strings de usuario/rol vienen ausentes o vacíos
+        const userObj = result.user || {};
+        const resolvedUsername = userObj.username || result.username || username;
+        const resolvedRole = userObj.role || result.role || (username.toLowerCase() === 'alex' ? 'administrador' : 'vendedor');
+
+        const usuarioAutenticado = {
+          username: resolvedUsername,
+          role: resolvedRole
+        };
+
+        console.log("👉 SESIÓN DE USUARIO RESUELTA:", usuarioAutenticado);
+
         // Guardamos la sesión real en el contexto global
-        login(result.user); 
+        login(usuarioAutenticado); 
         router.push('/dashboard');
       } else {
         // Bloqueamos el paso y mostramos error si las credenciales fallan

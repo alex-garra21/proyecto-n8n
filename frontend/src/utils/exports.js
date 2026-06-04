@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import Swal from 'sweetalert2';
 import { N8N_ENDPOINTS } from '@/config/endpoints';
+import { dispararReporteCorreoManual, dispararReporteTelegramManual } from '@/app/dashboard/actions';
 
 export const exportarCSV = (productos) => {
     try {
@@ -94,45 +95,131 @@ export const exportarPDF = (productos) => {
 };
 
 export const enviarReporteCorreo = async () => {
-    const { value: email } = await Swal.fire({
+    const result = await Swal.fire({
         title: 'Enviar Reporte',
-        input: 'email',
-        inputLabel: 'Dirección de correo electrónico',
-        inputPlaceholder: 'ejemplo@correo.com',
+        html: `
+            <div class="text-center space-y-2">
+                <p class="text-sm text-slate-300">¿Deseas enviar el reporte de movimientos diarios al correo del Administrador?</p>
+                <p class="text-xs text-slate-500 font-medium mt-2">(El reporte se despachará de forma automática a: sreyesr9@miumg.edu.gt)</p>
+            </div>
+        `,
+        icon: 'question',
         showCancelButton: true,
         confirmButtonText: 'Enviar',
-        cancelButtonText: 'Cancelar'
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#0ea5e9',
+        cancelButtonColor: '#334155',
+        background: '#1e293b',
+        color: '#fff'
     });
 
-    if (email) {
+    if (result.isConfirmed) {
         Swal.fire({
             title: 'Enviando...',
             text: 'Por favor espere mientras se envía el reporte',
             allowOutsideClick: false,
+            background: '#1e293b',
+            color: '#fff',
             didOpen: () => {
                 Swal.showLoading();
             }
         });
 
         try {
-            const response = await fetch(N8N_ENDPOINTS.dashboard, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    accion: 'enviar_reporte',
-                    email: email,
-                    usuario: localStorage.getItem('username')
-                })
-            });
+            const res = await dispararReporteCorreoManual();
 
-            if (response.ok) {
-                Swal.fire('¡Enviado!', 'El reporte ha sido enviado exitosamente al correo proporcionado.', 'success');
+            if (res && res.success) {
+                Swal.fire({
+                    title: '¡Enviado!',
+                    text: res.message || 'El reporte ha sido enviado exitosamente al correo del Administrador.',
+                    icon: 'success',
+                    background: '#1e293b',
+                    color: '#fff',
+                    confirmButtonColor: '#0ea5e9'
+                });
             } else {
-                throw new Error('Error en la respuesta del servidor');
+                throw new Error(res?.message || 'Error en la respuesta del servidor');
             }
         } catch (error) {
             console.error('Error:', error);
-            Swal.fire('Error', 'No se pudo enviar el reporte. Verifique la conexión con el servidor.', 'error');
+            Swal.fire({
+                title: 'Error',
+                text: error.message || 'No se pudo enviar el reporte. Verifique la conexión con el servidor.',
+                icon: 'error',
+                background: '#1e293b',
+                color: '#fff',
+                confirmButtonColor: '#0ea5e9'
+            });
+        }
+    }
+};
+
+export const enviarReporteTelegram = async () => {
+    const result = await Swal.fire({
+        title: 'Enviar a Telegram',
+        html: `
+            <div class="text-center space-y-2">
+                <p class="text-sm text-slate-300">¿Deseas enviar el reporte de movimientos al Telegram del Administrador?</p>
+            </div>
+        `,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Enviar',
+        cancelButtonText: 'Cancelar',
+        customClass: {
+            confirmButton: 'bg-sky-600 hover:bg-sky-500 text-white font-medium px-5 py-2.5 rounded-xl transition-all shadow-md mx-2 cursor-pointer',
+            cancelButton: 'bg-slate-700 hover:bg-slate-600 text-white font-medium px-5 py-2.5 rounded-xl transition-all shadow-md mx-2 cursor-pointer'
+        },
+        buttonsStyling: false,
+        background: '#1e293b',
+        color: '#fff'
+    });
+
+    if (result.isConfirmed) {
+        Swal.fire({
+            title: 'Enviando...',
+            text: 'Por favor espere mientras se envía el reporte a Telegram',
+            allowOutsideClick: false,
+            background: '#1e293b',
+            color: '#fff',
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        try {
+            const res = await dispararReporteTelegramManual();
+            Swal.close();
+
+            if (res && res.success) {
+                Swal.fire({
+                    title: '¡Enviado!',
+                    text: res.message || "¡Reporte enviado exitosamente a tu canal de Telegram!",
+                    icon: 'success',
+                    background: '#1e293b',
+                    color: '#fff',
+                    confirmButtonColor: '#0284c7'
+                });
+            } else {
+                Swal.fire({
+                    title: 'Error',
+                    text: res?.message || "El servidor de n8n no pudo procesar el envío a Telegram.",
+                    icon: 'error',
+                    background: '#1e293b',
+                    color: '#fff',
+                    confirmButtonColor: '#0284c7'
+                });
+            }
+        } catch (error) {
+            console.error("Error enviando reporte a Telegram:", error);
+            Swal.fire({
+                title: 'Error',
+                text: "Error crítico de comunicación con el servidor.",
+                icon: 'error',
+                background: '#1e293b',
+                color: '#fff',
+                confirmButtonColor: '#0284c7'
+            });
         }
     }
 };

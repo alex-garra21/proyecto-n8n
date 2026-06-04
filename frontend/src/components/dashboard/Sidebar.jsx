@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
-import { LogOut, LayoutDashboard, Package, Users } from 'lucide-react';
+import { LogOut, LayoutDashboard, Package, Users, FileText } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 export default function Sidebar() {
@@ -57,6 +57,10 @@ export default function Sidebar() {
                             <Link href="/dashboard/usuarios" className={`group flex items-center px-3 py-2.5 text-sm font-medium rounded-xl transition-all ${pathname === '/dashboard/usuarios' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-slate-800'}`}>
                                 <Users className={`mr-3 flex-shrink-0 h-5 w-5 ${pathname === '/dashboard/usuarios' ? 'text-white' : 'text-gray-400 group-hover:text-white'}`} />
                                 Gestión de Usuarios
+                            </Link>
+                            <Link href="/dashboard/reportes" className={`group flex items-center px-3 py-2.5 text-sm font-medium rounded-xl transition-all ${pathname === '/dashboard/reportes' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-slate-800'}`}>
+                                <FileText className={`mr-3 flex-shrink-0 h-5 w-5 ${pathname === '/dashboard/reportes' ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}  />
+                                Reporte Diario
                             </Link>
                         </>
                     )}

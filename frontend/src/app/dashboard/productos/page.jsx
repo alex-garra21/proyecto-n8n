@@ -23,25 +23,26 @@ export default function ProductosPage() {
         try {
             setProductosLoading(true);
             const resultado = await getDashboardData();
-            console.log("Resultado crudo en loadProductos:", resultado);
             
+            console.log("=== DATOS CAPTURADOS POR EL CLIENTE ===", resultado);
+            console.log("¿Es un Arreglo?:", Array.isArray(resultado));
+
             if (Array.isArray(resultado)) {
                 setProductos(resultado);
+            } else if (resultado && Array.isArray(resultado.data)) {
+                setProductos(resultado.data);
             } else if (resultado && typeof resultado === 'object') {
-                if (Array.isArray(resultado.data)) {
-                    setProductos(resultado.data);
-                } else if (Array.isArray(resultado.rows)) {
-                    setProductos(resultado.rows);
+                const filas = resultado.rows || resultado.productos || [];
+                if (Array.isArray(filas) && filas.length > 0) {
+                    setProductos(filas);
                 } else if (resultado.id) {
                     setProductos([resultado]);
-                } else {
-                    setProductos([]);
                 }
             } else {
                 setProductos([]);
             }
         } catch (error) {
-            console.error("Error loading products:", error);
+            console.error("Error en la carga:", error);
             setProductos([]);
         } finally {
             setProductosLoading(false);
@@ -52,34 +53,36 @@ export default function ProductosPage() {
         async function cargarInfo() {
             try {
                 const resultado = await getDashboardData();
-                console.log("Resultado crudo en componente:", resultado);
                 
+                // LOG DE CONTROL PARA INSPECCIÓN EN EL NAVEGADOR (F12)
+                console.log("=== DATOS CAPTURADOS POR EL CLIENTE ===", resultado);
+                console.log("¿Es un Arreglo?:", Array.isArray(resultado));
+
+                // Forzar la extracción correcta
                 if (Array.isArray(resultado)) {
                     setProductos(resultado);
+                } else if (resultado && Array.isArray(resultado.data)) {
+                    setProductos(resultado.data);
                 } else if (resultado && typeof resultado === 'object') {
-                    if (Array.isArray(resultado.data)) {
-                        setProductos(resultado.data);
-                    } else if (Array.isArray(resultado.rows)) {
-                        setProductos(resultado.rows);
+                    // Si accidentalmente se lee un objeto, veamos sus llaves antes de asumir un solo id
+                    const filas = resultado.rows || resultado.productos || [];
+                    if (Array.isArray(filas) && filas.length > 0) {
+                        setProductos(filas);
                     } else if (resultado.id) {
                         setProductos([resultado]);
-                    } else {
-                        setProductos([]);
                     }
                 } else {
                     setProductos([]);
                 }
             } catch (error) {
-                console.error("Error cargando info en componente:", error);
+                console.error("Error en la carga:", error);
                 setProductos([]);
             } finally {
                 setProductosLoading(false);
             }
         }
-        if (user && (user.role === 'admin' || user.role === 'administrador')) {
-            cargarInfo();
-        }
-    }, [user]);
+        cargarInfo();
+    }, []);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
