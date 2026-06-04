@@ -134,8 +134,8 @@ export default function CatalogTable({ productos, reloadData }) {
                         {productos.length === 0 ? (
                             <tr><td colSpan={isAdmin ? 5 : 4} className="px-5 py-8 text-center text-slate-500">No hay productos en el catálogo</td></tr>
                         ) : (
-                            productos.map((prod) => (
-                                <tr key={prod.id} className="hover:bg-slate-800/30 transition-colors">
+                            productos.map((prod, index) => (
+                                <tr key={prod.id || index} className="hover:bg-slate-800/30 transition-colors">
                                     <td className="px-5 py-3 font-mono text-xs">{prod.id}</td>
                                     <td className="px-5 py-3">
                                         <p className="font-medium text-slate-200">{prod.nombre}</p>

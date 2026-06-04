@@ -300,13 +300,13 @@ export default function ReportesPage() {
                                                     </td>
                                                 </tr>
                                             ) : (
-                                                movimientos.map((item) => {
+                                                movimientos.map((item, index) => {
                                                     const op = item.tipo_movimiento || item.operacion || 'Ingreso';
                                                     const opLower = op.toLowerCase();
                                                     const isIngress = opLower === 'ingreso' || opLower === 'devolución' || opLower === 'devolucion' || opLower.includes('+');
 
                                                     return (
-                                                        <tr key={item.id} className="hover:bg-slate-800/30 transition-colors">
+                                                        <tr key={item.id || index} className="hover:bg-slate-800/30 transition-colors">
                                                             <td className="px-5 py-3.5 font-mono text-xs text-slate-500">{item.id}</td>
                                                             <td className="px-5 py-3.5">
                                                                 <p className="font-semibold text-slate-200">{item.producto_nombre || item.producto}</p>
