@@ -11,8 +11,8 @@ import FormsPanel from '@/components/dashboard/FormsPanel';
 import KardexTable from '@/components/dashboard/KardexTable';
 import InventoryChart from '@/components/dashboard/InventoryChart';
 
-import { exportarCSV, exportarPDF, enviarReporteCorreo, enviarReporteTelegram } from '@/utils/exports';
-import { Download, FileText, Mail, Send } from 'lucide-react';
+import { exportarCSV, enviarReporteCorreo, enviarReporteTelegram } from '@/utils/exports';
+import { Download, Mail, Send } from 'lucide-react';
 
 export default function DashboardPage() {
     const { user, loading } = useAuth();
@@ -145,10 +145,6 @@ export default function DashboardPage() {
                                 <button onClick={() => exportarCSV(productos)} className="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-lg flex items-center">
                                     <Download className="w-4 h-4 mr-2 text-slate-400" />
                                     Descargar CSV
-                                </button>
-                                <button onClick={() => exportarPDF(productos)} className="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-lg flex items-center">
-                                    <FileText className="w-4 h-4 mr-2 text-rose-400" />
-                                    Exportar PDF
                                 </button>
                                 <button onClick={enviarReporteCorreo} className="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 px-4 py-2 rounded-xl text-sm font-medium transition-all shadow-lg flex items-center">
                                     <Mail className="w-4 h-4 mr-2 text-technical-accent" />
